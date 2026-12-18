@@ -1,0 +1,94 @@
+// use prisma-8
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum DogGender {
+  MALE
+  FEMALE
+}
+
+enum DogSize {
+  SMALL
+  MEDIUM
+  LARGE
+  EXTRA_LARGE
+}
+
+enum DogStatus {
+  AVAILABLE
+  RESERVED
+  ADOPTED
+  MEDICAL_HOLD
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model Dog {
+  id             String    @id @onCreate(uuid())
+  name           String
+  slug           String    @unique
+  description    String?
+  age            String
+  size           DogSize
+  images         Json      @default(json`[]`)
+  breed          String
+  sex            DogGender
+  featureTag     String[]  @default([]) @map("feature_tag")
+  status         DogStatus @default(AVAILABLE)
+  kennelLocation String    @map("kennel_location")
+  isPublished    Boolean   @default(false) @map("is_published")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  @@index([isPublished, status])
+  @@index([breed])
+  @@index([featureTag], type: "gin")
+  @@map("dogs")
+}
+
+model Event {
+  id          String      @id @onCreate(uuid())
+  title       String
+  slug        String      @unique
+  description String
+  overview    String
+  image       String
+  venue       String
+  location    String
+
+  // startTime DateTime  @map("start_time")
+  // endTime   DateTime? @map("end_time")
+  dateLabel String?   @map("date_label")
+  timeLabel String?   @map("time_label")
+
+  mode      String
+  audience  String
+  agenda    String[]  @default([])
+  organizer String
+  tags      String[]  @default([])
+
+  // maxCapacity  Int         @default(20) @map("max_capacity")
+  // bookedCount  Int         @default(0) @map("booked_count")
+  // pointsReward Int         @default(50) @map("points_reward")
+  status       EventStatus @default(DRAFT)
+  isPublished  Boolean     @default(false) @map("is_published")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  @@index([isPublished, status])
+  @@index([tags], type: "gin")
+  @@map("events")
+}

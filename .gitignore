@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+#optionl
+.idea
+prisma/schema.d.ts
+prisma/schema.json
