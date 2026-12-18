@@ -1,0 +1,453 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.dogs",
+    "label": "Create table \"dogs\"",
+    "summary": "Creates table \"dogs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "dogs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"dogs\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dogs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"dogs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"dogs\"",
+        "sql": "CREATE TABLE \"public\".\"dogs\" (\n  \"age\" text NOT NULL,\n  \"breed\" text NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"description\" text,\n  \"feature_tag\" text[] DEFAULT '{}' NOT NULL,\n  \"id\" text NOT NULL,\n  \"images\" json DEFAULT '[]'::json NOT NULL,\n  \"is_published\" bool DEFAULT false NOT NULL,\n  \"kennel_location\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"sex\" text NOT NULL,\n  \"size\" text NOT NULL,\n  \"slug\" text NOT NULL,\n  \"status\" text DEFAULT 'AVAILABLE' NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"dogs_feature_tag_elem_not_null_5888a071\" CHECK (array_position(\"feature_tag\", NULL) IS NULL),\n  CONSTRAINT \"dogs_sex_check_0c53a478\" CHECK (\"sex\" IN ('MALE', 'FEMALE')),\n  CONSTRAINT \"dogs_size_check_793e4692\" CHECK (\"size\" IN ('SMALL', 'MEDIUM', 'LARGE', 'EXTRA_LARGE')),\n  CONSTRAINT \"dogs_status_check_fc428065\" CHECK (\"status\" IN ('AVAILABLE', 'RESERVED', 'ADOPTED', 'MEDICAL_HOLD'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"dogs\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"dogs\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"dogs\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.events",
+    "label": "Create table \"events\"",
+    "summary": "Creates table \"events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"events\"",
+        "sql": "CREATE TABLE \"public\".\"events\" (\n  \"agenda\" text[] DEFAULT '{}' NOT NULL,\n  \"audience\" text NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"date_label\" text,\n  \"description\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"image\" text NOT NULL,\n  \"is_published\" bool DEFAULT false NOT NULL,\n  \"location\" text NOT NULL,\n  \"mode\" text NOT NULL,\n  \"organizer\" text NOT NULL,\n  \"overview\" text NOT NULL,\n  \"slug\" text NOT NULL,\n  \"status\" text DEFAULT 'DRAFT' NOT NULL,\n  \"tags\" text[] DEFAULT '{}' NOT NULL,\n  \"time_label\" text,\n  \"title\" text NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  \"venue\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"events_agenda_elem_not_null_3dd9db3e\" CHECK (array_position(\"agenda\", NULL) IS NULL),\n  CONSTRAINT \"events_status_check_a78ed678\" CHECK (\"status\" IN ('DRAFT', 'PUBLISHED', 'CANCELLED', 'COMPLETED')),\n  CONSTRAINT \"events_tags_elem_not_null_aecbe9e2\" CHECK (array_position(\"tags\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"events\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"events\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"events\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.dogs.dogs_slug_key",
+    "label": "Add unique constraint on \"dogs\" (slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "dogs_slug_key",
+        "table": "dogs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"dogs_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dogs_slug_key",
+          "public",
+          "\"public\".\"dogs\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"dogs_slug_key\" on \"dogs\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"dogs_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"dogs\" ADD CONSTRAINT \"dogs_slug_key\" UNIQUE (\"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"dogs_slug_key\" exists on (slug)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "dogs_slug_key",
+          "public",
+          "\"public\".\"dogs\"",
+          "u",
+          "[\"slug\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.events.events_slug_key",
+    "label": "Add unique constraint on \"events\" (slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "events_slug_key",
+        "table": "events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"events_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "events_slug_key",
+          "public",
+          "\"public\".\"events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"events_slug_key\" on \"events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"events_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"events\" ADD CONSTRAINT \"events_slug_key\" UNIQUE (\"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"events_slug_key\" exists on (slug)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "events_slug_key",
+          "public",
+          "\"public\".\"events\"",
+          "u",
+          "[\"slug\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.dogs.dogs_breed_idx_32821255",
+    "label": "Create index \"dogs_breed_idx_32821255\" on \"dogs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "dogs_breed_idx_32821255",
+        "table": "dogs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"dogs_breed_idx_32821255\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dogs_breed_idx_32821255\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"dogs_breed_idx_32821255\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"dogs_breed_idx_32821255\"",
+        "sql": "CREATE INDEX \"dogs_breed_idx_32821255\" ON \"public\".\"dogs\" (\"breed\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"dogs_breed_idx_32821255\" exists on \"dogs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"dogs_breed_idx_32821255\"",
+          "i",
+          "I",
+          "\"public\".\"dogs\"",
+          "btree",
+          "[\"breed\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.dogs.dogs_feature_tag_idx_6a3b55db",
+    "label": "Create index \"dogs_feature_tag_idx_6a3b55db\" on \"dogs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "dogs_feature_tag_idx_6a3b55db",
+        "table": "dogs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"dogs_feature_tag_idx_6a3b55db\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dogs_feature_tag_idx_6a3b55db\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"dogs_feature_tag_idx_6a3b55db\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"dogs_feature_tag_idx_6a3b55db\"",
+        "sql": "CREATE INDEX \"dogs_feature_tag_idx_6a3b55db\" ON \"public\".\"dogs\" USING \"gin\" (\"feature_tag\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"dogs_feature_tag_idx_6a3b55db\" exists on \"dogs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"dogs_feature_tag_idx_6a3b55db\"",
+          "i",
+          "I",
+          "\"public\".\"dogs\"",
+          "gin",
+          "[\"feature_tag\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.dogs.dogs_is_published_status_idx_bd29018f",
+    "label": "Create index \"dogs_is_published_status_idx_bd29018f\" on \"dogs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "dogs_is_published_status_idx_bd29018f",
+        "table": "dogs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"dogs_is_published_status_idx_bd29018f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dogs_is_published_status_idx_bd29018f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"dogs_is_published_status_idx_bd29018f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"dogs_is_published_status_idx_bd29018f\"",
+        "sql": "CREATE INDEX \"dogs_is_published_status_idx_bd29018f\" ON \"public\".\"dogs\" (\"is_published\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"dogs_is_published_status_idx_bd29018f\" exists on \"dogs\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"dogs_is_published_status_idx_bd29018f\"",
+          "i",
+          "I",
+          "\"public\".\"dogs\"",
+          "btree",
+          "[\"is_published\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.events.events_is_published_status_idx_bd29018f",
+    "label": "Create index \"events_is_published_status_idx_bd29018f\" on \"events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "events_is_published_status_idx_bd29018f",
+        "table": "events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"events_is_published_status_idx_bd29018f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"events_is_published_status_idx_bd29018f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"events_is_published_status_idx_bd29018f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"events_is_published_status_idx_bd29018f\"",
+        "sql": "CREATE INDEX \"events_is_published_status_idx_bd29018f\" ON \"public\".\"events\" (\"is_published\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"events_is_published_status_idx_bd29018f\" exists on \"events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"events_is_published_status_idx_bd29018f\"",
+          "i",
+          "I",
+          "\"public\".\"events\"",
+          "btree",
+          "[\"is_published\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.events.events_tags_idx_3c09e281",
+    "label": "Create index \"events_tags_idx_3c09e281\" on \"events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "events_tags_idx_3c09e281",
+        "table": "events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"events_tags_idx_3c09e281\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"events_tags_idx_3c09e281\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"events_tags_idx_3c09e281\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"events_tags_idx_3c09e281\"",
+        "sql": "CREATE INDEX \"events_tags_idx_3c09e281\" ON \"public\".\"events\" USING \"gin\" (\"tags\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"events_tags_idx_3c09e281\" exists on \"events\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"events_tags_idx_3c09e281\"",
+          "i",
+          "I",
+          "\"public\".\"events\"",
+          "gin",
+          "[\"tags\"]"
+        ]
+      }
+    ]
+  }
+]
