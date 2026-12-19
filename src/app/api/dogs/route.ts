@@ -31,6 +31,7 @@ async function createUniqueDogSlug(name: string): Promise<string> {
 // ==========================================
 export async function POST(req: NextRequest) {
     try {
+        //TODO:
         // Optional: keep Clerk auth check if only signed-in staff can create dogs
         // const { userId } = await auth();
         // if (!userId) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
