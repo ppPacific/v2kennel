@@ -1,21 +1,24 @@
 // src/lib/prisma.ts
-import { PrismaClient } from '@/generated/prisma/client';
-import { PrismaNeon } from '@prisma/adapter-neon';
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from '../../prisma/schema.d.ts';
+import contractJson from '../../prisma/schema.json' with { type: 'json' };
+
+const contract = contractFromJson<Contract>(contractJson);
 
 const globalForPrisma = globalThis as unknown as {
-    prisma: PrismaClient | undefined;
+    db: ReturnType<typeof createDb> | undefined;
 };
 
-function createPrismaClient() {
-    const adapter = new PrismaNeon({
-        connectionString: process.env.DATABASE_URL!,
+function createDb() {
+    return postgres({
+        contract,
+        url: process.env.DATABASE_URL!,
     });
-
-    return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+export const db = globalForPrisma.db ?? createDb();
 
 if (process.env.NODE_ENV !== 'production') {
-    globalForPrisma.prisma = prisma;
+    globalForPrisma.db = db;
 }
