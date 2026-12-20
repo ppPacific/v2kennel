@@ -67,18 +67,15 @@ model Event {
   image       String
   venue       String
   location    String
-
   // startTime DateTime  @map("start_time")
   // endTime   DateTime? @map("end_time")
   dateLabel String?   @map("date_label")
   timeLabel String?   @map("time_label")
-
   mode      String
   audience  String
   agenda    String[]  @default([])
   organizer String
   tags      String[]  @default([])
-
   // maxCapacity  Int         @default(20) @map("max_capacity")
   // bookedCount  Int         @default(0) @map("booked_count")
   // pointsReward Int         @default(50) @map("points_reward")
