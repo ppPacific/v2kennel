@@ -123,6 +123,8 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
     try {
         const { searchParams } = new URL(req.url);
+        const page = Math.max(1, Number(searchParams.get('page')) || 1);
+        const limit = Math.min(50, Math.max(1, Number(searchParams.get('limit')) || 12));
 
         const keyword = searchParams.get('q')?.trim() || '';
         const tagsParam = searchParams.get('tags');
@@ -165,16 +167,32 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        let dogs = await query.orderBy((d) => d.createdAt.desc()).all();
+        let Matchingdogs = await query.orderBy((d) => d.createdAt.desc()).all();
 
         // Filter dogs that include every selected feature button tag
         if (selectedTags.length > 0) {
-            dogs = dogs.filter((dog) =>
+            Matchingdogs = Matchingdogs.filter((dog) =>
                 selectedTags.every((tag) => dog.featureTag.includes(tag))
             );
         }
+        // 2. Calculate pagination totals & slice the final matching list
+        const total = Matchingdogs.length;
+        const totalPages = Math.max(1, Math.ceil(total / limit));
+        const offset = (page - 1) * limit;
+        const dogs = Matchingdogs.slice(offset, offset + limit);
 
-        return NextResponse.json({ dogs }, { status: 200 });
+        return NextResponse.json(
+            {dogs,
+            pagination: {
+                total,
+                page,
+                limit,
+                totalPages,
+                hasNextPage: page < totalPages,
+                hasPrevPage: page > 1,
+            }
+            },
+            { status: 200 });
     } catch (e) {
         console.error('[GET /api/dogs] Error:', e);
         return NextResponse.json(
