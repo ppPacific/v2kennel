@@ -1,4 +1,5 @@
 import Layout from "@/components/layout";
+import AbstractCards from "@/components/AbstractCards";
 
 export default function Home() {
   return (
@@ -27,6 +28,20 @@ export default function Home() {
                 </div>
             </header>
             <main className={"container mx-auto py-8"}>
+                <section className="py-12 md:py-20 px-4 text-center bg-amber-50/50">
+                    <div className="max-w-2xl mx-auto space-y-4">
+                        <h1 className="text-3xl md:text-5xl font-extrabold text-gray-900">
+                            Find Your New Best Friend
+                        </h1>
+                        <p className="text-base md:text-lg text-gray-600">
+                            Welcome to Paws & Haven. Browse our available dogs looking for a loving home, or schedule a
+                            weekend visit and join our community training events.
+                        </p>
+                    </div>
+                </section>
+                <section className={"max-w-[calc(100%-4em)]"}>
+                    <AbstractCards />
+                </section>
 
             </main>
         </Layout>
